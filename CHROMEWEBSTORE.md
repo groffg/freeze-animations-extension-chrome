@@ -19,7 +19,7 @@ Videos are paused too, with their own on/off setting for all sites or one site. 
 
 Some animations cannot be detected, such as those a script builds by moving page elements around.
 
-PRIVACY: Freeze Annoying Website Animations Until Clicked collects no data. To check whether an image is animated it re-reads that image from the site hosting it. Your settings are saved in your own Chrome profile.
+PRIVACY: Freeze Annoying Website Animations Until Clicked collects no data. To check whether an image is animated it re-requests that image from the site hosting it, without your cookies, and never requests addresses on your own computer or local network for a page that is not itself served from there. Your settings are saved in your own Chrome profile.
 
 **Category** [REQUIRED]
 Accessibility
@@ -43,7 +43,7 @@ English
 | Permission | Type | Justification |
 |------------|------|---------------|
 | storage | permissions | Saves the animation and video on/off settings and the user's per-site choices. |
-| `<all_urls>` | host_permissions and content_scripts matches | Animations must be frozen on page load on any site. Host access also lets the service worker read an image file to see whether it is animated, including images hosted on other domains. Only a yes/no result is returned to the page. |
+| `<all_urls>` | host_permissions and content_scripts matches | Animations must be frozen on page load on any site. Host access also lets the service worker re-read an `<img>` file to see whether it is animated, including images hosted on other domains. That request carries no cookies, does not follow redirects and is refused for localhost, private IP ranges and .local names unless the page is itself on such a host. Only a yes/no result is returned to the page. CSS background images are checked with the page's own request instead. |
 
 **Remote code:** None.
 
@@ -85,7 +85,7 @@ https://github.com/groffg/freeze-animations-extension-chrome/
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.0.0 | 2026-12-07 | Initial release, with separate settings for animations and video | Draft |
+| 1.0.0 | 2026-12-07 | Initial release, with separate settings for animations and video. Before submission: image checks no longer send cookies, follow redirects or reach local-network addresses from public pages; CSS backgrounds are checked with the page's own request | Draft |
 
 ## Review Notes
 

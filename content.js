@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { isExempt, fetchAnimated } = HoldStill;
+  const { isExempt, fetchAnimated, readImage } = HoldStill;
   const root = () => document.documentElement;
 
   const frozen = new Map();      // element -> {kind, release()}
@@ -10,6 +10,7 @@
   const bgChecked = new WeakMap();
   const pausedAnimations = new WeakMap(); // element -> Set of animations
   const animatedUrls = new Map();
+  const stills = new Map();      // background URL -> grayscale still frame (data URL) or null
   let active = false;            // freezing anything at all
   let animOn = false;
   let videoOn = false;
@@ -23,6 +24,8 @@
 
   const alive = () => Boolean(chrome.runtime?.id);
 
+  // Image elements: the service worker checks web addresses, since it can read images the
+  // page cannot. It returns only a yes/no.
   function animated(url) {
     if (!animatedUrls.has(url)) {
       const result = /^https?:/i.test(url)
@@ -174,42 +177,52 @@
 
   // ---- CSS background images ---------------------------------------------
 
-  // Only images the page itself may read (same origin or CORS) are converted, so that
-  // freezing never exposes another site's pixels to the page.
+  // Backgrounds are fetched here, as the page's own request, so CORS applies: only images the
+  // page itself may read (same origin or CORS) are converted, and freezing never exposes
+  // another site's pixels to the page. One request serves both the check and the still frame.
+  function backgroundStill(url) {
+    if (!stills.has(url)) {
+      stills.set(url, (async () => {
+        const response = await fetch(url, { cache: 'force-cache' });
+        const { animated, bytes } = await readImage(response, true);
+        if (!animated) return null;
+        const type = response.headers.get('content-type') || '';
+        const bitmap = await createImageBitmap(new Blob([bytes], { type }));
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext('2d');
+        context.filter = 'grayscale(1)';
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        return canvas.toDataURL();
+      })().catch(() => null)); // not readable by this page: leave it as it is
+    }
+    return stills.get(url);
+  }
+
   async function checkBackground(el) {
     if (skip(el) || bgChecked.has(el)) return;
     bgChecked.set(el, true);
     const value = getComputedStyle(el).backgroundImage;
     const match = /^url\("(.*)"\)$/.exec(value);
     if (!match || !/\.(gif|webp|apng|a?png|avif)([?#]|$)|^data:image\/(gif|webp|apng|png|avif)/i.test(match[1])) return;
-    try {
-      if (!(await animated(match[1]))) return;
-      const bitmap = await createImageBitmap(await (await fetch(match[1])).blob());
-      const canvas = document.createElement('canvas');
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const context = canvas.getContext('2d');
-      context.filter = 'grayscale(1)';
-      context.drawImage(bitmap, 0, 0);
-      const still = canvas.toDataURL();
-      if (skip(el)) return;
-      const previous = [el.style.getPropertyValue('background-image'), el.style.getPropertyPriority('background-image')];
-      el.style.setProperty('background-image', `url("${still}")`, 'important');
-      const applied = el.style.getPropertyValue('background-image');
-      add(el, 'background', () => {
-        if (previous[0]) el.style.setProperty('background-image', previous[0], previous[1]);
-        else el.style.removeProperty('background-image');
-        bgChecked.delete(el);
-      });
-      frozen.get(el).sync = () => {
-        if (el.style.getPropertyValue('background-image') === applied) return;
-        // The page set a new picture: keep it and check it afresh.
-        frozen.delete(el);
-        bgChecked.delete(el);
-      };
-    } catch {
-      // Not readable by this page: leave it as it is.
-    }
+    const still = await backgroundStill(match[1]);
+    if (!still || skip(el)) return;
+    const previous = [el.style.getPropertyValue('background-image'), el.style.getPropertyPriority('background-image')];
+    el.style.setProperty('background-image', `url("${still}")`, 'important');
+    const applied = el.style.getPropertyValue('background-image');
+    add(el, 'background', () => {
+      if (previous[0]) el.style.setProperty('background-image', previous[0], previous[1]);
+      else el.style.removeProperty('background-image');
+      bgChecked.delete(el);
+    });
+    frozen.get(el).sync = () => {
+      if (el.style.getPropertyValue('background-image') === applied) return;
+      // The page set a new picture: keep it and check it afresh.
+      frozen.delete(el);
+      bgChecked.delete(el);
+    };
   }
 
   // ---- CSS / Web Animations, SVG, <marquee>, GIF-style video --------------
@@ -497,12 +510,8 @@
     apply();
   });
 
-  chrome.runtime.onMessage.addListener((message, sender, reply) => {
-    if (message.type === 'unfreezePage') {
-      unfreezePage();
-    } else if (message.type === 'status' && window === top) {
-      reply({ host: location.hostname, active, count: frozen.size });
-    }
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === 'unfreezePage') unfreezePage();
   });
 
   (async () => {
