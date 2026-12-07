@@ -59,8 +59,8 @@ English
 ## Privacy Policy
 
 **Privacy Policy URL** [REQUIRED]
-https://github.com/groffg/hold-still-extension-chrome/blob/main/PRIVACY.md
-<!-- The GitHub repo does not exist yet. -->
+https://github.com/groffg/freeze-animations-extension-chrome/blob/main/PRIVACY.md
+<!-- Source: PRIVACY.md in this repo. The repo must be public before submitting. -->
 
 ## Distribution
 
@@ -74,6 +74,12 @@ Garrett M. Groff
 
 **Contact Email** [REQUIRED]
 garrett.m.groff@gmail.com
+
+**Support URL / Email** [RECOMMENDED]
+https://github.com/groffg/freeze-animations-extension-chrome/
+
+**Homepage URL** [RECOMMENDED]
+https://github.com/groffg/freeze-animations-extension-chrome/
 
 ## Version History
 
