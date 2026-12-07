@@ -1,4 +1,4 @@
-# Hold Still
+# Freeze Annoying Website Animations Until Clicked
 
 A Chrome extension that freezes animations on web pages until you ask for them.
 

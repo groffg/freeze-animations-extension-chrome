@@ -1,17 +1,17 @@
-# Chrome Web Store Listing — Hold Still
+# Chrome Web Store Listing — Freeze Annoying Website Animations Until Clicked
 
 > Last Updated: 2026-12-06
 
 ## Store Listing
 
 **Extension Name** [REQUIRED]
-Hold Still: Freeze Animations
+Freeze Annoying Website Animations Until Clicked
 
 **Short Description** [REQUIRED]
 Freezes GIFs and other page animations until you click them. Video sites keep playing, and you can exempt any site.
 
 **Detailed Description** [REQUIRED]
-Hold Still keeps web pages quiet. Animated GIFs, looping effects and other moving imagery stay frozen, shown in grayscale, until you want them.
+Freeze Annoying Website Animations Until Clicked keeps web pages quiet. Animated GIFs, looping effects and other moving imagery stay frozen, shown in grayscale, until you want them.
 
 Click or right-click a frozen item to unfreeze it, unfreeze the whole page, or never freeze that site.
 Covers animated images, endless CSS animations, SVG animation, redrawing canvases and silent looping videos.
@@ -19,7 +19,7 @@ Regular videos keep playing, and popular video sites are left alone by default.
 
 Some animations cannot be detected, such as those a script builds by moving page elements around.
 
-PRIVACY: Hold Still collects no data. To check whether an image is animated it re-reads that image from the site hosting it. Your settings are saved in your own Chrome profile.
+PRIVACY: Freeze Annoying Website Animations Until Clicked collects no data. To check whether an image is animated it re-reads that image from the site hosting it. Your settings are saved in your own Chrome profile.
 
 **Category** [REQUIRED]
 Accessibility

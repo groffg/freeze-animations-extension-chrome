@@ -1,8 +1,8 @@
-# Hold Still Privacy Policy
+# Freeze Annoying Website Animations Until Clicked Privacy Policy
 
 Last updated: 2026-12-06
 
-Hold Still does not collect, sell or share any user data, and has no servers, analytics or telemetry.
+Freeze Annoying Website Animations Until Clicked does not collect, sell or share any user data, and has no servers, analytics or telemetry.
 
 **What it reads.** On pages you visit it looks at images, videos, canvases and animations in order to freeze
 them. To tell whether an image is animated, it downloads that image's address again (from your browser's cache
