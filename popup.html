@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hold Still</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { width: 270px; margin: 0; padding: 14px; font: 13px system-ui, sans-serif; }
+  h1 { font-size: 14px; margin: 0 0 10px; }
+  label { display: flex; gap: 8px; align-items: center; margin: 8px 0; overflow-wrap: anywhere; }
+  button { font: inherit; padding: 5px 10px; cursor: pointer; }
+  p { opacity: .7; font-size: 12px; }
+  ul { list-style: none; padding: 0; max-height: 160px; overflow: auto; }
+  li { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 4px 0; overflow-wrap: anywhere; }
+</style>
+<h1>Hold Still</h1>
+<label><input type="checkbox" id="enabled"> Freeze animations</label>
+<label id="siteRow" hidden><input type="checkbox" id="site"> <span id="siteLabel"></span></label>
+<button id="page" hidden>Unfreeze this page once</button>
+<p id="status"></p>
+<details>
+  <summary>Your site settings</summary>
+  <ul id="list"></ul>
+  <p>Video and canvas-app sites such as YouTube, Netflix and Google Docs are left alone by default.</p>
+</details>
+<script src="lib.js"></script>
+<script src="popup.js"></script>

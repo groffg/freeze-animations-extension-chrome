@@ -1,0 +1,7 @@
+/* Keep likely GIFs from moving while they are being checked. Reveals itself after 1.5s
+   in case the check never finishes. */
+html:not([data-hs="off"]) img[src*=".gif" i]:not([data-hs-ok]) {
+  visibility: hidden;
+  animation: hs-reveal 0s linear 1.5s forwards !important;
+}
+@keyframes hs-reveal { to { visibility: visible; } }

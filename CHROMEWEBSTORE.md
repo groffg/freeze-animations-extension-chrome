@@ -1,0 +1,90 @@
+# Chrome Web Store Listing — Hold Still
+
+> Last Updated: 2026-12-06
+
+## Store Listing
+
+**Extension Name** [REQUIRED]
+Hold Still: Freeze Animations
+
+**Short Description** [REQUIRED]
+Freezes GIFs and other page animations until you click them. Video sites keep playing, and you can exempt any site.
+
+**Detailed Description** [REQUIRED]
+Hold Still keeps web pages quiet. Animated GIFs, looping effects and other moving imagery stay frozen until you want them.
+
+Click or right-click a frozen item to unfreeze it, unfreeze the whole page, or never freeze that site.
+Covers animated images, endless CSS animations, SVG animation, redrawing canvases and silent looping videos.
+Regular videos keep playing, and popular video sites are left alone by default.
+
+Some animations cannot be detected, such as those a script builds by moving page elements around.
+
+PRIVACY: Hold Still collects no data. To check whether an image is animated it re-reads that image from the site hosting it. Your settings are saved in your own Chrome profile.
+
+**Category** [REQUIRED]
+Accessibility
+
+**Single Purpose** [REQUIRED]
+Freezes animated content on web pages until the user chooses to play it.
+
+**Primary Language** [REQUIRED]
+English
+
+## Graphics & Assets
+
+| Asset | Dimensions | Status | Filename |
+|-------|-----------|--------|----------|
+| Store Icon [REQUIRED] | 128×128 PNG | ✅ Ready | icon128.png |
+| Screenshot 1 [REQUIRED] | 1280×800 | ⬜ Needed | |
+| Small Promo Tile [RECOMMENDED] | 440×280 | ⬜ Needed | |
+
+## Permissions Justification
+
+| Permission | Type | Justification |
+|------------|------|---------------|
+| storage | permissions | Saves the on/off setting and the user's per-site choices. |
+| `<all_urls>` | host_permissions and content_scripts matches | Animations must be frozen on page load on any site. Host access also lets the service worker read an image file to see whether it is animated, including images hosted on other domains. Only a yes/no result is returned to the page. |
+
+**Remote code:** None.
+
+## Privacy & Data Use
+
+**Does the extension collect user data?** No. Page content is processed only on the device; see PRIVACY.md.
+
+### Data Use Certification
+- [x] Data is NOT sold to third parties
+- [x] Data is NOT used for purposes unrelated to the extension's core functionality
+- [x] Data is NOT used for creditworthiness or lending purposes
+
+## Privacy Policy
+
+**Privacy Policy URL** [REQUIRED]
+https://github.com/groffg/hold-still-extension-chrome/blob/main/PRIVACY.md
+<!-- The GitHub repo does not exist yet. -->
+
+## Distribution
+
+**Visibility**: Public
+**Regions**: All regions
+
+## Developer Info
+
+**Publisher Name** [REQUIRED]
+Garrett M. Groff
+
+**Contact Email** [REQUIRED]
+garrett.m.groff@gmail.com
+
+## Version History
+
+| Version | Date | Changes | Status |
+|---------|------|---------|--------|
+| 1.0.0 | 2026-12-06 | Initial release | Draft |
+
+## Review Notes
+
+### Known Issues / Limitations
+See README.md "Known limits". Check the name is available before submitting.
+
+### Rejection History
+None yet.

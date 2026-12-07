@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Hold Still: Freeze Animations",
+  "short_name": "Hold Still",
+  "version": "1.0.0",
+  "description": "Freezes GIFs and other page animations until you click them. Video sites keep playing, and you can exempt any site.",
+  "permissions": ["storage"],
+  "host_permissions": ["<all_urls>"],
+  "icons": {"16":"icon16.png","48":"icon48.png","128":"icon128.png"},
+  "action": { "default_title": "Hold Still", "default_popup": "popup.html" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["canvas.js"],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["lib.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}
