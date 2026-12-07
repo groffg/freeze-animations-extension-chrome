@@ -11,7 +11,7 @@ Hold Still: Freeze Animations
 Freezes GIFs and other page animations until you click them. Video sites keep playing, and you can exempt any site.
 
 **Detailed Description** [REQUIRED]
-Hold Still keeps web pages quiet. Animated GIFs, looping effects and other moving imagery stay frozen until you want them.
+Hold Still keeps web pages quiet. Animated GIFs, looping effects and other moving imagery stay frozen, shown in grayscale, until you want them.
 
 Click or right-click a frozen item to unfreeze it, unfreeze the whole page, or never freeze that site.
 Covers animated images, endless CSS animations, SVG animation, redrawing canvases and silent looping videos.

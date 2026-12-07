@@ -5,3 +5,6 @@ html:not([data-hs="off"]) img[src*=".gif" i]:not([data-hs-ok]) {
   animation: hs-reveal 0s linear 1.5s forwards !important;
 }
 @keyframes hs-reveal { to { visibility: visible; } }
+
+/* Frozen canvases are grayed as soon as they stop. */
+html[data-hs="on"] canvas[data-hs-canvas] { filter: grayscale(1) !important; }

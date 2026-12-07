@@ -2,7 +2,7 @@
 
 A Chrome extension that freezes animations on web pages until you ask for them.
 
-Click (or right-click) a frozen item to unfreeze it, unfreeze the whole page, or never freeze that site.
+Frozen items are shown in grayscale. Click (or right-click) one to unfreeze it, unfreeze the whole page, or never freeze that site.
 Shift + right-click opens the normal browser menu.
 Animated buttons keep their normal left click; right-click them to get the menu.
 

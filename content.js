@@ -36,10 +36,36 @@
     pausedAnimations.delete(el);
   }
 
+  // Grays out a frozen element and returns a function that puts its colors back.
+  function gray(el) {
+    const previous = [el.style.getPropertyValue('filter'), el.style.getPropertyPriority('filter')];
+    const own = getComputedStyle(el).filter;
+    const value = own === 'none' ? 'grayscale(1)' : `${own} grayscale(1)`;
+    const apply = () => el.style.setProperty('filter', value, 'important');
+    apply();
+    return {
+      // The page may rewrite the style attribute.
+      keep() {
+        if (!el.style.getPropertyValue('filter').includes('grayscale(1)')) apply();
+      },
+      undo() {
+        if (previous[0]) el.style.setProperty('filter', previous[0], previous[1]);
+        else el.style.removeProperty('filter');
+      }
+    };
+  }
+
   function add(el, kind, release) {
+    // Images and backgrounds gray their still frame; canvases are handled in content.css.
+    // A huge animated container is left alone so the whole page does not turn gray.
+    const box = el.getBoundingClientRect();
+    const tint = ['css', 'svg', 'video', 'marquee'].includes(kind) &&
+      box.width * box.height <= innerWidth * innerHeight * 0.6 ? gray(el) : null;
     frozen.set(el, {
       kind,
+      sync: tint?.keep,
       release(byUser) {
+        tint?.undo();
         resume(el);
         release(byUser);
       }
@@ -99,6 +125,7 @@
         'position:absolute!important;margin:0!important;padding:0!important;box-sizing:border-box!important;' +
         'min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;' +
         'visibility:visible!important;left:0;top:0;';
+      canvas.style.filter = style.filter === 'none' ? 'grayscale(1)' : `${style.filter} grayscale(1)`;
       canvas.style.width = width + 'px';
       canvas.style.height = height + 'px';
       for (const prop of ['borderRadius', 'objectFit', 'objectPosition', 'zIndex', 'transform', 'opacity']) {
@@ -154,7 +181,9 @@
       const canvas = document.createElement('canvas');
       canvas.width = bitmap.width;
       canvas.height = bitmap.height;
-      canvas.getContext('2d').drawImage(bitmap, 0, 0);
+      const context = canvas.getContext('2d');
+      context.filter = 'grayscale(1)';
+      context.drawImage(bitmap, 0, 0);
       const still = canvas.toDataURL();
       if (skip(el)) return;
       const previous = [el.style.getPropertyValue('background-image'), el.style.getPropertyPriority('background-image')];
