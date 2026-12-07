@@ -2,44 +2,57 @@ const $ = (id) => document.getElementById(id);
 let tab;
 let host = '';
 
-async function render() {
-  const { enabled = true, sites = {} } = await chrome.storage.sync.get(['enabled', 'sites']);
-  $('enabled').checked = enabled;
-  $('siteRow').hidden = !host;
-  const exempt = HoldStill.isExempt(host, sites);
-  $('site').checked = !exempt;
-  $('site').disabled = !enabled;
-  $('siteLabel').textContent = `Freeze on ${host}`;
-  $('page').hidden = !host || !enabled || exempt;
+// The two independent settings: [global key, per-site key, global checkbox, site checkbox, name]
+const KINDS = [
+  ['enabled', 'sites', 'enabled', 'site', 'animations'],
+  ['videoEnabled', 'videoSites', 'videoEnabled', 'videoSite', 'videos']
+];
 
-  const entries = Object.entries(sites).sort(([a], [b]) => a.localeCompare(b));
-  $('list').replaceChildren(...entries.map(([domain, off]) => {
-    const row = document.createElement('li');
-    const text = document.createElement('span');
-    text.textContent = `${domain}: ${off ? 'never freeze' : 'freeze'}`;
-    const remove = document.createElement('button');
-    remove.textContent = 'Remove';
-    remove.addEventListener('click', () => {
-      delete sites[domain];
-      chrome.storage.sync.set({ sites }).then(render);
-    });
-    row.append(text, remove);
-    return row;
-  }));
-  if (!entries.length) $('list').textContent = 'None yet.';
+async function render() {
+  const stored = await chrome.storage.sync.get(KINDS.flatMap(([a, b]) => [a, b]));
+  $('siteRows').hidden = !host;
+  $('host').textContent = host;
+  let anyActive = false;
+  const rows = [];
+  for (const [flag, key, globalBox, siteBox, name] of KINDS) {
+    const enabled = stored[flag] ?? true;
+    const sites = stored[key] ?? {};
+    const exempt = HoldStill.isExempt(host, sites);
+    $(globalBox).checked = enabled;
+    $(siteBox).checked = !exempt;
+    $(siteBox).disabled = !enabled;
+    anyActive ||= enabled && !exempt;
+    for (const [domain, off] of Object.entries(sites).sort(([a], [b]) => a.localeCompare(b))) {
+      const row = document.createElement('li');
+      const text = document.createElement('span');
+      text.textContent = `${domain}: ${off ? 'never freeze' : 'freeze'} ${name}`;
+      const remove = document.createElement('button');
+      remove.textContent = 'Remove';
+      remove.addEventListener('click', () => {
+        delete sites[domain];
+        chrome.storage.sync.set({ [key]: sites }).then(render);
+      });
+      row.append(text, remove);
+      rows.push(row);
+    }
+  }
+  $('page').hidden = !host || !anyActive;
+  $('list').replaceChildren(...rows);
+  if (!rows.length) $('list').textContent = 'None yet.';
 }
 
-$('enabled').addEventListener('change', (e) => chrome.storage.sync.set({ enabled: e.target.checked }).then(render));
-
-$('site').addEventListener('change', async (e) => {
-  const { sites = {} } = await chrome.storage.sync.get('sites');
-  const exempt = !e.target.checked;
-  delete sites[host];
-  // Store an entry only when it differs from what would happen without one.
-  if (HoldStill.isExempt(host, sites) !== exempt) sites[host] = exempt;
-  await chrome.storage.sync.set({ sites });
-  render();
-});
+for (const [flag, key, globalBox, siteBox] of KINDS) {
+  $(globalBox).addEventListener('change', (e) => chrome.storage.sync.set({ [flag]: e.target.checked }).then(render));
+  $(siteBox).addEventListener('change', async (e) => {
+    const { [key]: sites = {} } = await chrome.storage.sync.get(key);
+    const exempt = !e.target.checked;
+    delete sites[host];
+    // Store an entry only when it differs from what would happen without one.
+    if (HoldStill.isExempt(host, sites) !== exempt) sites[host] = exempt;
+    await chrome.storage.sync.set({ [key]: sites });
+    render();
+  });
+}
 
 $('page').addEventListener('click', () => {
   chrome.tabs.sendMessage(tab.id, { type: 'unfreezePage' }).catch(() => {});

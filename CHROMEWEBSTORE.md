@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — Freeze Annoying Website Animations Until Clicked
 
-> Last Updated: 2026-12-06
+> Last Updated: 2026-12-07
 
 ## Store Listing
 
@@ -14,8 +14,8 @@ Freezes GIFs and other page animations until you click them. Video sites keep pl
 Freeze Annoying Website Animations Until Clicked keeps web pages quiet. Animated GIFs, looping effects and other moving imagery stay frozen, shown in grayscale, until you want them.
 
 Click or right-click a frozen item to unfreeze it, unfreeze the whole page, or never freeze that site.
-Covers animated images, endless CSS animations, SVG animation, redrawing canvases and silent looping videos.
-Regular videos keep playing, and popular video sites are left alone by default.
+Covers animated images, endless CSS animations, SVG animation, redrawing canvases and video.
+Videos are paused too, with their own on/off setting for all sites or one site. A video you start yourself keeps playing, and popular video sites are left alone by default.
 
 Some animations cannot be detected, such as those a script builds by moving page elements around.
 
@@ -25,7 +25,7 @@ PRIVACY: Freeze Annoying Website Animations Until Clicked collects no data. To c
 Accessibility
 
 **Single Purpose** [REQUIRED]
-Freezes animated content on web pages until the user chooses to play it.
+Freezes animations and video on web pages until the user chooses to play them.
 
 **Primary Language** [REQUIRED]
 English
@@ -42,7 +42,7 @@ English
 
 | Permission | Type | Justification |
 |------------|------|---------------|
-| storage | permissions | Saves the on/off setting and the user's per-site choices. |
+| storage | permissions | Saves the animation and video on/off settings and the user's per-site choices. |
 | `<all_urls>` | host_permissions and content_scripts matches | Animations must be frozen on page load on any site. Host access also lets the service worker read an image file to see whether it is animated, including images hosted on other domains. Only a yes/no result is returned to the page. |
 
 **Remote code:** None.
@@ -85,7 +85,7 @@ https://github.com/groffg/freeze-animations-extension-chrome/
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.0.0 | 2026-12-06 | Initial release | Draft |
+| 1.0.0 | 2026-12-07 | Initial release, with separate settings for animations and video | Draft |
 
 ## Review Notes
 

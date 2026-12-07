@@ -14,9 +14,11 @@ Animated buttons keep their normal left click; right-click them to get the menu.
 | Endless CSS and Web Animations | Paused |
 | Inline SVG animation, `<marquee>` | Paused |
 | `<canvas>` that keeps redrawing (2D, WebGL) | Later drawing is ignored |
-| Silent, looping, control-less video ("GIF videos") | Paused |
+| Video, including silent looping "GIF videos" | Paused (its own setting) |
 
-Other video plays normally. YouTube, Netflix, Vimeo, Twitch and similar sites, plus Google Docs, Maps and
+Videos and animations are switched separately, for all sites or one site at a time, from the toolbar popup.
+A video you start yourself (clicking or pressing a play key on it) is left to play. Live streams such as
+video calls are not frozen. YouTube, Netflix, Vimeo, Twitch and similar sites, plus Google Docs, Maps and
 Figma, are left alone by default; change any site from the toolbar popup.
 
 ## Known limits

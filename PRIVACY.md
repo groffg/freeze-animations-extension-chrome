@@ -1,6 +1,6 @@
 # Freeze Annoying Website Animations Until Clicked Privacy Policy
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 Freeze Annoying Website Animations Until Clicked does not collect, sell or share any user data, and has no servers, analytics or telemetry.
 
@@ -11,7 +11,7 @@ image, and may include your cookies for that site, as the page's own request doe
 
 **What it changes.** It pauses or covers animated items and shows a small menu when you click one.
 
-**What it stores.** Your on/off setting and the list of sites you chose to freeze or not freeze. These use
+**What it stores.** Your two on/off settings (animations and videos) and the lists of sites you chose to freeze or not freeze. These use
 Chrome sync storage, so Google syncs them between your own devices. Nothing else is stored.
 
 Contact: garrett.m.groff@gmail.com
