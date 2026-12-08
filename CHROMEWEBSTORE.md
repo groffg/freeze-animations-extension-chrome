@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — Freeze Annoying Website Animations Until Clicked
 
-> Last Updated: 2026-12-07
+> Last Updated: 2026-12-08
 
 ## Store Listing
 
@@ -8,7 +8,7 @@
 Freeze Annoying Website Animations Until Clicked
 
 **Short Description** [REQUIRED]
-Freezes GIFs and other page animations until you click them. Video sites keep playing, and you can exempt any site.
+Freezes GIFs, animations and videos until you click. Popular video sites keep playing, and you can exempt any site.
 
 **Detailed Description** [REQUIRED]
 Freeze Annoying Website Animations Until Clicked keeps web pages quiet. Animated GIFs, looping effects and other moving imagery stay frozen, shown in grayscale, until you want them.
@@ -35,8 +35,12 @@ English
 | Asset | Dimensions | Status | Filename |
 |-------|-----------|--------|----------|
 | Store Icon [REQUIRED] | 128×128 PNG | ✅ Ready | icon128.png |
-| Screenshot 1 [REQUIRED] | 1280×800 | ⬜ Needed | |
-| Small Promo Tile [RECOMMENDED] | 440×280 | ⬜ Needed | |
+| Screenshot 1 [REQUIRED] | 1280×800 | ✅ Ready | store-assets/screenshot-1-frozen-gray.png |
+| Screenshot 2 [RECOMMENDED] | 1280×800 | ✅ Ready | store-assets/screenshot-2-click-menu.png |
+| Screenshot 3 [RECOMMENDED] | 1280×800 | ✅ Ready | store-assets/screenshot-3-settings.png |
+| Small Promo Tile [RECOMMENDED] | 440×280 | ✅ Ready | store-assets/promo-tile-440x280.png |
+
+Regenerate with store-assets/src/render.js.
 
 ## Permissions Justification
 
