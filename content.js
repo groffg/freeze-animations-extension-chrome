@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { isExempt, fetchAnimated } = HoldStill;
+  const { isExempt, fetchAnimated, readImage } = HoldStill;
   const root = () => document.documentElement;
 
   const frozen = new Map();      // element -> {kind, release()}
@@ -10,7 +10,12 @@
   const bgChecked = new WeakMap();
   const pausedAnimations = new WeakMap(); // element -> Set of animations
   const animatedUrls = new Map();
-  let active = false;
+  const stills = new Map();      // background URL -> grayscale still frame (data URL) or null
+  let active = false;            // freezing anything at all
+  let animOn = false;
+  let videoOn = false;
+  let gesture = { at: -Infinity }; // the user's last click or play key
+  const watchedRoots = new WeakSet();
   let pageAllowed = false;       // "unfreeze everything on this page"
   let topHost = location.hostname;
   let observer = null;
@@ -19,6 +24,8 @@
 
   const alive = () => Boolean(chrome.runtime?.id);
 
+  // Image elements: the service worker checks web addresses, since it can read images the
+  // page cannot. It returns only a yes/no.
   function animated(url) {
     if (!animatedUrls.has(url)) {
       const result = /^https?:/i.test(url)
@@ -29,7 +36,7 @@
     return animatedUrls.get(url);
   }
 
-  const skip = (el) => !active || allowed.has(el) || frozen.has(el);
+  const skip = (el) => !animOn || allowed.has(el) || frozen.has(el);
 
   function resume(el) {
     pausedAnimations.get(el)?.forEach((a) => a.playState === 'paused' && a.play());
@@ -59,8 +66,8 @@
     // Images and backgrounds gray their still frame; canvases are handled in content.css.
     // A huge animated container is left alone so the whole page does not turn gray.
     const box = el.getBoundingClientRect();
-    const tint = ['css', 'svg', 'video', 'marquee'].includes(kind) &&
-      box.width * box.height <= innerWidth * innerHeight * 0.6 ? gray(el) : null;
+    const small = box.width * box.height <= innerWidth * innerHeight * 0.6;
+    const tint = kind === 'video' || (['css', 'svg', 'marquee'].includes(kind) && small) ? gray(el) : null;
     frozen.set(el, {
       kind,
       sync: tint?.keep,
@@ -79,15 +86,18 @@
     entry?.release(true);
   }
 
-  function releaseAll() {
-    for (const [, entry] of frozen) entry.release();
-    frozen.clear();
+  function release(wanted) {
+    for (const [el, entry] of frozen) {
+      if (!wanted(entry)) continue;
+      frozen.delete(el);
+      entry.release();
+    }
   }
 
   // ---- Images -------------------------------------------------------------
 
   function checkImage(img) {
-    if (!active || allowed.has(img)) return;
+    if (!animOn || allowed.has(img)) return;
     const src = img.currentSrc || img.src;
     if (!src || !img.complete || !img.naturalWidth) return;
     if (checked.get(img) === src) return;
@@ -167,48 +177,59 @@
 
   // ---- CSS background images ---------------------------------------------
 
-  // Only images the page itself may read (same origin or CORS) are converted, so that
-  // freezing never exposes another site's pixels to the page.
+  // Backgrounds are fetched here, as the page's own request, so CORS applies: only images the
+  // page itself may read (same origin or CORS) are converted, and freezing never exposes
+  // another site's pixels to the page. One request serves both the check and the still frame.
+  function backgroundStill(url) {
+    if (!stills.has(url)) {
+      stills.set(url, (async () => {
+        const response = await fetch(url, { cache: 'force-cache' });
+        const { animated, bytes } = await readImage(response, true);
+        if (!animated) return null;
+        const type = response.headers.get('content-type') || '';
+        const bitmap = await createImageBitmap(new Blob([bytes], { type }));
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext('2d');
+        context.filter = 'grayscale(1)';
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        return canvas.toDataURL();
+      })().catch(() => null)); // not readable by this page: leave it as it is
+    }
+    return stills.get(url);
+  }
+
   async function checkBackground(el) {
     if (skip(el) || bgChecked.has(el)) return;
     bgChecked.set(el, true);
     const value = getComputedStyle(el).backgroundImage;
     const match = /^url\("(.*)"\)$/.exec(value);
     if (!match || !/\.(gif|webp|apng|a?png|avif)([?#]|$)|^data:image\/(gif|webp|apng|png|avif)/i.test(match[1])) return;
-    try {
-      if (!(await animated(match[1]))) return;
-      const bitmap = await createImageBitmap(await (await fetch(match[1])).blob());
-      const canvas = document.createElement('canvas');
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const context = canvas.getContext('2d');
-      context.filter = 'grayscale(1)';
-      context.drawImage(bitmap, 0, 0);
-      const still = canvas.toDataURL();
-      if (skip(el)) return;
-      const previous = [el.style.getPropertyValue('background-image'), el.style.getPropertyPriority('background-image')];
-      el.style.setProperty('background-image', `url("${still}")`, 'important');
-      const applied = el.style.getPropertyValue('background-image');
-      add(el, 'background', () => {
-        if (previous[0]) el.style.setProperty('background-image', previous[0], previous[1]);
-        else el.style.removeProperty('background-image');
-        bgChecked.delete(el);
-      });
-      frozen.get(el).sync = () => {
-        if (el.style.getPropertyValue('background-image') === applied) return;
-        // The page set a new picture: keep it and check it afresh.
-        frozen.delete(el);
-        bgChecked.delete(el);
-      };
-    } catch {
-      // Not readable by this page: leave it as it is.
-    }
+    const still = await backgroundStill(match[1]);
+    if (!still || skip(el)) return;
+    const previous = [el.style.getPropertyValue('background-image'), el.style.getPropertyPriority('background-image')];
+    el.style.setProperty('background-image', `url("${still}")`, 'important');
+    const applied = el.style.getPropertyValue('background-image');
+    add(el, 'background', () => {
+      if (previous[0]) el.style.setProperty('background-image', previous[0], previous[1]);
+      else el.style.removeProperty('background-image');
+      bgChecked.delete(el);
+    });
+    frozen.get(el).sync = () => {
+      if (el.style.getPropertyValue('background-image') === applied) return;
+      // The page set a new picture: keep it and check it afresh.
+      frozen.delete(el);
+      bgChecked.delete(el);
+    };
   }
 
   // ---- CSS / Web Animations, SVG, <marquee>, GIF-style video --------------
 
   // Only endless animations. Pausing one-off transitions would leave content half shown.
   function checkAnimations(scope) {
+    if (!animOn) return;
     for (const animation of scope.getAnimations()) {
       const el = animation.effect?.target;
       if (!el || animation.playState !== 'running' || allowed.has(el)) continue;
@@ -232,13 +253,33 @@
     add(el, 'marquee', () => el.start());
   }
 
-  // Videos used like GIFs: silent, looping, no player controls. Everything else plays.
-  const gifLike = (video) => video.muted && video.loop && !video.controls;
-
+  // Videos have their own setting. One the user starts themselves is left to play.
   function checkVideo(video) {
-    if (!active || allowed.has(video) || !gifLike(video) || video.paused) return;
+    if (!videoOn || allowed.has(video) || video.paused) return;
+    // Live streams such as calls and camera previews are not videos to freeze.
+    const stream = video.srcObject instanceof MediaStream;
+    if (stream && !(video.muted && video.loop)) return;
     video.pause();
-    if (!frozen.has(video)) add(video, 'video', () => video.play().catch(() => {}));
+    if (!frozen.has(video)) {
+      // Turning the setting off must not set off several soundtracks at once.
+      add(video, 'video', (byUser) => (byUser || video.muted) && video.play().catch(() => {}));
+    }
+  }
+
+  function userStarted(video) {
+    if (performance.now() - gesture.at > 1000) return false;
+    if (gesture.key) return true;
+    const box = video.getBoundingClientRect();
+    const near = 60; // control bars often sit just outside the picture
+    return gesture.x >= box.left - near && gesture.x <= box.right + near &&
+      gesture.y >= box.top - near && gesture.y <= box.bottom + near;
+  }
+
+  function onPlay(event) {
+    const video = event.target;
+    if (!videoOn || video.localName !== 'video' || !userStarted(video)) return;
+    if (frozen.has(video)) unfreeze(video);
+    else allowed.add(video);
   }
 
   // ---- Scanning -----------------------------------------------------------
@@ -246,7 +287,15 @@
   function scan(scope = document) {
     checkAnimations(scope);
     for (const el of scope.querySelectorAll('*')) {
-      if (el.shadowRoot) scan(el.shadowRoot);
+      if (el.shadowRoot) {
+        // Media events do not leave a shadow root.
+        if (!watchedRoots.has(el.shadowRoot)) {
+          watchedRoots.add(el.shadowRoot);
+          el.shadowRoot.addEventListener('play', onPlay, true);
+          el.shadowRoot.addEventListener('playing', (e) => checkVideo(e.target), true);
+        }
+        scan(el.shadowRoot);
+      }
       const tag = el.localName;
       if (tag === 'img') checkImage(el);
       else if (tag === 'video') checkVideo(el);
@@ -265,7 +314,7 @@
   function tick() {
     scanQueued = false;
     if (!active) return;
-    if (!alive()) return stop();
+    if (!alive()) return setModes(false, false);
     for (const [el, entry] of frozen) {
       if (!el.isConnected) {
         entry.release();
@@ -281,8 +330,24 @@
     setTimeout(tick, 200);
   }
 
-  function start() {
-    root().setAttribute('data-hs', 'on');
+  function setModes(animations, videos) {
+    animOn = animations;
+    videoOn = videos;
+    root().setAttribute('data-hs', animOn ? 'on' : 'off');
+    release((entry) => !(entry.kind === 'video' ? videoOn : animOn));
+    if (!animOn) {
+      for (const canvas of document.querySelectorAll('canvas[data-hs-canvas]')) {
+        canvas.dispatchEvent(new CustomEvent('holdstill-reset'));
+      }
+    }
+    if (!animOn && !videoOn) {
+      active = false;
+      observer?.disconnect();
+      clearInterval(timer);
+      closeMenu();
+      return;
+    }
+    queueScan();
     if (active) return;
     active = true;
     observer = new MutationObserver((records) => {
@@ -296,27 +361,20 @@
     });
     observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'srcset', 'class', 'style'] });
     timer = setInterval(tick, 1500);
-    queueScan();
   }
 
-  function stop() {
-    root().setAttribute('data-hs', 'off');
-    active = false;
-    observer?.disconnect();
-    clearInterval(timer);
-    closeMenu();
-    releaseAll();
-    for (const canvas of document.querySelectorAll('canvas[data-hs-canvas]')) {
-      canvas.dispatchEvent(new CustomEvent('holdstill-reset'));
-    }
+  function unfreezePage() {
+    pageAllowed = true;
+    setModes(false, false);
   }
 
   async function apply() {
-    const { enabled = true, sites = {} } = await chrome.storage.sync.get(['enabled', 'sites']);
+    const { enabled = true, sites = {}, videoEnabled = true, videoSites = {} } =
+      await chrome.storage.sync.get(['enabled', 'sites', 'videoEnabled', 'videoSites']);
     // An exempt page exempts its frames; an exempt embed (a video player) is exempt anywhere.
-    const exempt = isExempt(topHost, sites) || isExempt(location.hostname, sites);
-    if (enabled && !exempt && !pageAllowed) start();
-    else stop();
+    const on = (flag, overrides) => flag && !pageAllowed &&
+      !isExempt(topHost, overrides) && !isExempt(location.hostname, overrides);
+    setModes(on(enabled, sites), on(videoEnabled, videoSites));
   }
 
   // Events that fire before or between scans.
@@ -329,6 +387,10 @@
     }, true);
   }
   addEventListener('resize', queueScan);
+  addEventListener('play', onPlay, true);
+  addEventListener('keydown', (e) => {
+    if (e.isTrusted && [' ', 'Enter', 'k', 'MediaPlayPause'].includes(e.key)) gesture = { at: performance.now(), key: true };
+  }, true);
 
   // ---- Click menu ---------------------------------------------------------
 
@@ -397,11 +459,13 @@
       panel.append(button);
     };
     item('▶ Unfreeze this', () => unfreeze(target));
-    item('Unfreeze everything on this page', () => { pageAllowed = true; stop(); });
+    item('Unfreeze everything on this page', unfreezePage);
     if (topHost) {
-      item(`Never freeze on ${topHost}`, async () => {
-        const { sites = {} } = await chrome.storage.sync.get('sites');
-        await chrome.storage.sync.set({ sites: { ...sites, [topHost]: true } });
+      const video = frozen.get(target)?.kind === 'video';
+      const key = video ? 'videoSites' : 'sites';
+      item(`Never freeze ${video ? 'videos' : 'animations'} on ${topHost}`, async () => {
+        const { [key]: sites = {} } = await chrome.storage.sync.get(key);
+        await chrome.storage.sync.set({ [key]: { ...sites, [topHost]: true } });
       });
     }
     const link = target.closest('a[href]');
@@ -425,7 +489,11 @@
       // Modified and middle clicks keep their usual meaning.
       if (event.metaKey || event.ctrlKey && type !== 'contextmenu' || event.shiftKey || event.altKey || event.button === 1) return;
       const target = frozenAt(event);
-      if (!target) return;
+      if (!target) {
+        // A click the page receives may be the user pressing play.
+        if (event.button === 0) gesture = { at: performance.now(), x: event.clientX, y: event.clientY };
+        return;
+      }
       event.preventDefault();
       event.stopImmediatePropagation();
       if (type === 'click' || type === 'contextmenu') openMenu(target, event.clientX, event.clientY);
@@ -438,17 +506,12 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') return;
-    if (changes.enabled) pageAllowed = false;
+    if (changes.enabled || changes.videoEnabled) pageAllowed = false;
     apply();
   });
 
-  chrome.runtime.onMessage.addListener((message, sender, reply) => {
-    if (message.type === 'unfreezePage') {
-      pageAllowed = true;
-      stop();
-    } else if (message.type === 'status' && window === top) {
-      reply({ host: location.hostname, active, count: frozen.size });
-    }
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === 'unfreezePage') unfreezePage();
   });
 
   (async () => {

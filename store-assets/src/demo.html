@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Demo page</title>
+<style>
+body{margin:0;background:#f4f5f8;font-family:system-ui,sans-serif;color:#1d1d1f;width:1280px;height:800px;overflow:hidden}
+header{padding:44px 70px 26px}h1{font-size:40px;margin:0 0 8px}p{margin:0;font-size:21px;color:#55565c}
+main{display:grid;grid-template-columns:repeat(3,360px);gap:30px;padding:0 70px}
+figure{margin:0;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px #0001}
+svg{display:block;width:360px;height:236px}figcaption{padding:12px 18px;font-size:17px}
+</style>
+<header><h1>Pages that hold still</h1><p>Moving pictures wait, in gray, until you ask for them.</p></header>
+<main></main>
+<script>
+const spin = '<animate attributeName="opacity" values="1;1" dur="1s" repeatCount="indefinite"/>';
+const scenes = [
+  ['Sunrise', '<rect width="360" height="236" fill="#7cc6ff"/><circle cx="250" cy="90" r="46" fill="#ffd23f">'+spin+'</circle><path d="M0 236 L110 100 L210 236Z" fill="#2e8b57"/><path d="M110 236 L250 130 L360 236Z" fill="#1f6f46"/>'],
+  ['Balloons', '<rect width="360" height="236" fill="#ffe3ec"/><circle cx="100" cy="90" r="44" fill="#e5383b">'+spin+'</circle><circle cx="190" cy="130" r="38" fill="#3a86ff"/><circle cx="268" cy="80" r="48" fill="#ffbe0b"/>'],
+  ['Deep sea', '<rect width="360" height="236" fill="#023e8a"/><ellipse cx="170" cy="115" rx="70" ry="40" fill="#ff7b00">'+spin+'</ellipse><path d="M232 115 L285 75 L285 155Z" fill="#ff9500"/><circle cx="130" cy="103" r="7" fill="#fff"/><circle cx="70" cy="55" r="12" fill="#90e0ef"/><circle cx="95" cy="30" r="7" fill="#90e0ef"/>'],
+  ['Rocket', '<rect width="360" height="236" fill="#1b1340"/><path d="M180 30 C215 70 215 120 205 160 H155 C145 120 145 70 180 30Z" fill="#eee"/><circle cx="180" cy="90" r="17" fill="#3a86ff">'+spin+'</circle><path d="M163 165 L180 215 L197 165Z" fill="#ff5400"/><path d="M155 130 L125 175 L156 160ZM205 130 L235 175 L204 160Z" fill="#e5383b"/>'],
+  ['Garden', '<rect width="360" height="236" fill="#d8f3dc"/><g fill="#ff4d8d"><circle cx="180" cy="62" r="32"/><circle cx="222" cy="96" r="32"/><circle cx="206" cy="144" r="32"/><circle cx="154" cy="144" r="32"/><circle cx="138" cy="96" r="32"/></g><circle cx="180" cy="108" r="30" fill="#ffd23f">'+spin+'</circle>'],
+  ['Confetti', '<rect width="360" height="236" fill="#fff3b0"/>' + Array.from({length:40},(_, i)=>`<rect x="${12+(i*97)%330}" y="${12+(i*53)%200}" width="14" height="20" rx="3" transform="rotate(${i*37} ${12+(i*97)%330} ${12+(i*53)%200})" fill="${['#e5383b','#3a86ff','#2e8b57','#9d4edd'][i%4]}"/>`).join('') + spin]
+];
+document.querySelector('main').innerHTML = scenes.map(([n, art], i) => `<figure><svg id="s${i}" viewBox="0 0 360 236">${art}</svg><figcaption>${n}</figcaption></figure>`).join('');
+</script>

@@ -3,7 +3,7 @@
   "name": "Freeze Annoying Website Animations Until Clicked",
   "short_name": "Freeze Anims",
   "version": "1.0.0",
-  "description": "Freezes GIFs and other page animations until you click them. Video sites keep playing, and you can exempt any site.",
+  "description": "Freezes GIFs, animations and videos until you click. Popular video sites keep playing, and you can exempt any site.",
   "permissions": ["storage"],
   "host_permissions": ["<all_urls>"],
   "icons": {"16":"icon16.png","48":"icon48.png","128":"icon128.png"},

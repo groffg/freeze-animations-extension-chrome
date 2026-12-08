@@ -3,13 +3,19 @@ importScripts('lib.js');
 const cache = new Map();
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  // Only this extension's own content scripts, running in a tab.
+  if (sender.id !== chrome.runtime.id || !sender.tab) return;
   if (message.type === 'animated') {
     // Only a yes/no goes back to the page, never image data.
-    const url = String(message.url);
-    if (!/^https?:/i.test(url)) return reply(false);
+    const page = sender.origin && sender.origin !== 'null' ? sender.origin : sender.url;
+    const url = HoldStill.imageUrlFor(String(message.url), page);
+    if (!url) return reply(false);
     if (!cache.has(url)) {
       if (cache.size > 2000) cache.clear();
-      cache.set(url, HoldStill.fetchAnimated(url).catch(() => {
+      // No cookies, and no redirects: a redirect could lead to a private address, and
+      // its target cannot be seen before following it.
+      const request = { cache: 'force-cache', credentials: 'omit', redirect: 'manual' };
+      cache.set(url, HoldStill.fetchAnimated(url, request).catch(() => {
         cache.delete(url);
         return false;
       }));
