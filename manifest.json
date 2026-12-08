@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Freeze Annoying Website Animations Until Clicked",
   "short_name": "Freeze Anims",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Freezes GIFs, animations and videos until you click. Popular video sites keep playing, and you can exempt any site.",
   "permissions": ["storage"],
   "host_permissions": ["<all_urls>"],

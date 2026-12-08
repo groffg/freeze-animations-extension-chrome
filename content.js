@@ -266,13 +266,22 @@
     }
   }
 
+  // Did the user's last click or key press mean "play this video"?
   function userStarted(video) {
     if (performance.now() - gesture.at > 1000) return false;
-    if (gesture.key) return true;
+    // A click that moved to another page of a single-page site is navigation, not "play".
+    if (gesture.url !== location.href) return false;
     const box = video.getBoundingClientRect();
+    // A key press counts only on the player: not the whole page or a big wrapper around it.
+    if (gesture.area > box.width * box.height * 2) return false;
     const near = 60; // control bars often sit just outside the picture
-    return gesture.x >= box.left - near && gesture.x <= box.right + near &&
-      gesture.y >= box.top - near && gesture.y <= box.bottom + near;
+    return gesture.right >= box.left - near && gesture.left <= box.right + near &&
+      gesture.bottom >= box.top - near && gesture.top <= box.bottom + near;
+  }
+
+  function noteGesture({ left, top, right, bottom }) {
+    const area = (right - left) * (bottom - top);
+    gesture = { at: performance.now(), url: location.href, left, top, right, bottom, area };
   }
 
   function onPlay(event) {
@@ -389,7 +398,12 @@
   addEventListener('resize', queueScan);
   addEventListener('play', onPlay, true);
   addEventListener('keydown', (e) => {
-    if (e.isTrusted && [' ', 'Enter', 'k', 'MediaPlayPause'].includes(e.key)) gesture = { at: performance.now(), key: true };
+    if (!e.isTrusted || ![' ', 'Enter', 'k'].includes(e.key)) return;
+    const focused = e.composedPath()[0];
+    // With nothing focused, Space just scrolls the page.
+    if (focused instanceof Element && focused !== document.body && focused !== root()) {
+      noteGesture(focused.getBoundingClientRect());
+    }
   }, true);
 
   // ---- Click menu ---------------------------------------------------------
@@ -491,7 +505,8 @@
       const target = frozenAt(event);
       if (!target) {
         // A click the page receives may be the user pressing play.
-        if (event.button === 0) gesture = { at: performance.now(), x: event.clientX, y: event.clientY };
+        const { clientX: x, clientY: y } = event;
+        if (event.button === 0) noteGesture({ left: x, top: y, right: x, bottom: y });
         return;
       }
       event.preventDefault();
