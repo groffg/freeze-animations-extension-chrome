@@ -420,7 +420,9 @@
   function clickable(el, entry, target, rightClick) {
     const box = el.getBoundingClientRect();
     if (box.width < 24 || box.height < 24) return false;
-    const media = ['image', 'video', 'canvas'].includes(entry.kind);
+    // Always the menu for video: a player's own buttons would otherwise start it at once.
+    if (entry.kind === 'video') return true;
+    const media = ['image', 'canvas'].includes(entry.kind);
     // Animated decorations must not swallow clicks meant for the page.
     if (!media && box.width * box.height > innerWidth * innerHeight * 0.6) return false;
     if (rightClick) return true;
@@ -431,12 +433,52 @@
     return !(control && el.contains(control)) && getComputedStyle(el).cursor !== 'pointer';
   }
 
+  const parentOf = (node) => node.parentElement || node.getRootNode().host || null;
+
+  // The topmost element at a point, looking inside web components.
+  function deepestAt(x, y) {
+    let el = document.elementFromPoint(x, y);
+    while (el?.shadowRoot) {
+      const inner = el.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === el) break;
+      el = inner;
+    }
+    return el;
+  }
+
+  // Whether `top` is the media itself or part of the same player or picture box,
+  // as opposed to something unrelated lying over it (a dialog, a sticky header).
+  function partOf(top, media) {
+    const size = media.getBoundingClientRect();
+    for (let box = media; box && box !== document.body && box !== root(); box = parentOf(box)) {
+      const around = box.getBoundingClientRect();
+      if (around.width * around.height > size.width * size.height * 2) return false;
+      for (let node = top; node; node = parentOf(node)) if (node === box) return true;
+    }
+    return false;
+  }
+
+  function frozenMediaAt(x, y, top) {
+    for (const [el, entry] of frozen) {
+      if (!['image', 'video', 'canvas'].includes(entry.kind)) continue;
+      const box = el.getBoundingClientRect();
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
+      if (partOf(top, el)) return [el, entry];
+    }
+    return null;
+  }
+
   function frozenAt(event) {
+    const rightClick = event.type === 'contextmenu' || event.button === 2;
+    const deepest = deepestAt(event.clientX, event.clientY);
+    const top = overlays.get(deepest) || deepest;
+    const media = top && frozenMediaAt(event.clientX, event.clientY, top);
+    if (media) return clickable(media[0], media[1], top, rightClick) ? media[0] : null;
     for (let el of document.elementsFromPoint(event.clientX, event.clientY)) {
       el = overlays.get(el) || el;
       for (let node = el; node; node = node.parentElement) {
         const entry = frozen.get(node);
-        if (entry) return clickable(node, entry, event.target, event.type === 'contextmenu' || event.button === 2) ? node : null;
+        if (entry) return clickable(node, entry, event.target, rightClick) ? node : null;
       }
       // Look through see-through layers only.
       const style = getComputedStyle(el);
@@ -482,7 +524,8 @@
         await chrome.storage.sync.set({ [key]: { ...sites, [topHost]: true } });
       });
     }
-    const link = target.closest('a[href]');
+    let link = target;
+    while (link && !link.matches('a[href]')) link = parentOf(link);
     if (link && /^https?:/i.test(link.href)) item('Open link', () => link.click());
     const hint = document.createElement('p');
     hint.textContent = 'Shift + right-click for the browser menu';
