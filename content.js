@@ -266,13 +266,22 @@
     }
   }
 
+  // Did the user's last click or key press mean "play this video"?
   function userStarted(video) {
     if (performance.now() - gesture.at > 1000) return false;
-    if (gesture.key) return true;
+    // A click that moved to another page of a single-page site is navigation, not "play".
+    if (gesture.url !== location.href) return false;
     const box = video.getBoundingClientRect();
+    // A key press counts only on the player: not the whole page or a big wrapper around it.
+    if (gesture.area > box.width * box.height * 2) return false;
     const near = 60; // control bars often sit just outside the picture
-    return gesture.x >= box.left - near && gesture.x <= box.right + near &&
-      gesture.y >= box.top - near && gesture.y <= box.bottom + near;
+    return gesture.right >= box.left - near && gesture.left <= box.right + near &&
+      gesture.bottom >= box.top - near && gesture.top <= box.bottom + near;
+  }
+
+  function noteGesture({ left, top, right, bottom }) {
+    const area = (right - left) * (bottom - top);
+    gesture = { at: performance.now(), url: location.href, left, top, right, bottom, area };
   }
 
   function onPlay(event) {
@@ -389,7 +398,12 @@
   addEventListener('resize', queueScan);
   addEventListener('play', onPlay, true);
   addEventListener('keydown', (e) => {
-    if (e.isTrusted && [' ', 'Enter', 'k', 'MediaPlayPause'].includes(e.key)) gesture = { at: performance.now(), key: true };
+    if (!e.isTrusted || ![' ', 'Enter', 'k'].includes(e.key)) return;
+    const focused = e.composedPath()[0];
+    // With nothing focused, Space just scrolls the page.
+    if (focused instanceof Element && focused !== document.body && focused !== root()) {
+      noteGesture(focused.getBoundingClientRect());
+    }
   }, true);
 
   // ---- Click menu ---------------------------------------------------------
@@ -406,7 +420,9 @@
   function clickable(el, entry, target, rightClick) {
     const box = el.getBoundingClientRect();
     if (box.width < 24 || box.height < 24) return false;
-    const media = ['image', 'video', 'canvas'].includes(entry.kind);
+    // Always the menu for video: a player's own buttons would otherwise start it at once.
+    if (entry.kind === 'video') return true;
+    const media = ['image', 'canvas'].includes(entry.kind);
     // Animated decorations must not swallow clicks meant for the page.
     if (!media && box.width * box.height > innerWidth * innerHeight * 0.6) return false;
     if (rightClick) return true;
@@ -417,12 +433,52 @@
     return !(control && el.contains(control)) && getComputedStyle(el).cursor !== 'pointer';
   }
 
+  const parentOf = (node) => node.parentElement || node.getRootNode().host || null;
+
+  // The topmost element at a point, looking inside web components.
+  function deepestAt(x, y) {
+    let el = document.elementFromPoint(x, y);
+    while (el?.shadowRoot) {
+      const inner = el.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === el) break;
+      el = inner;
+    }
+    return el;
+  }
+
+  // Whether `top` is the media itself or part of the same player or picture box,
+  // as opposed to something unrelated lying over it (a dialog, a sticky header).
+  function partOf(top, media) {
+    const size = media.getBoundingClientRect();
+    for (let box = media; box && box !== document.body && box !== root(); box = parentOf(box)) {
+      const around = box.getBoundingClientRect();
+      if (around.width * around.height > size.width * size.height * 2) return false;
+      for (let node = top; node; node = parentOf(node)) if (node === box) return true;
+    }
+    return false;
+  }
+
+  function frozenMediaAt(x, y, top) {
+    for (const [el, entry] of frozen) {
+      if (!['image', 'video', 'canvas'].includes(entry.kind)) continue;
+      const box = el.getBoundingClientRect();
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
+      if (partOf(top, el)) return [el, entry];
+    }
+    return null;
+  }
+
   function frozenAt(event) {
+    const rightClick = event.type === 'contextmenu' || event.button === 2;
+    const deepest = deepestAt(event.clientX, event.clientY);
+    const top = overlays.get(deepest) || deepest;
+    const media = top && frozenMediaAt(event.clientX, event.clientY, top);
+    if (media) return clickable(media[0], media[1], top, rightClick) ? media[0] : null;
     for (let el of document.elementsFromPoint(event.clientX, event.clientY)) {
       el = overlays.get(el) || el;
       for (let node = el; node; node = node.parentElement) {
         const entry = frozen.get(node);
-        if (entry) return clickable(node, entry, event.target, event.type === 'contextmenu' || event.button === 2) ? node : null;
+        if (entry) return clickable(node, entry, event.target, rightClick) ? node : null;
       }
       // Look through see-through layers only.
       const style = getComputedStyle(el);
@@ -468,7 +524,8 @@
         await chrome.storage.sync.set({ [key]: { ...sites, [topHost]: true } });
       });
     }
-    const link = target.closest('a[href]');
+    let link = target;
+    while (link && !link.matches('a[href]')) link = parentOf(link);
     if (link && /^https?:/i.test(link.href)) item('Open link', () => link.click());
     const hint = document.createElement('p');
     hint.textContent = 'Shift + right-click for the browser menu';
@@ -491,7 +548,8 @@
       const target = frozenAt(event);
       if (!target) {
         // A click the page receives may be the user pressing play.
-        if (event.button === 0) gesture = { at: performance.now(), x: event.clientX, y: event.clientY };
+        const { clientX: x, clientY: y } = event;
+        if (event.button === 0) noteGesture({ left: x, top: y, right: x, bottom: y });
         return;
       }
       event.preventDefault();

@@ -89,6 +89,7 @@ https://github.com/groffg/freeze-animations-extension-chrome/
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 1.0.1 | 2026-12-08 | Fix videos playing after scrolling with the spacebar or after clicking through to another page on sites such as Reddit; clicking a frozen video now always shows the menu, even under a player's own controls | Draft |
 | 1.0.0 | 2026-12-07 | Initial release, with separate settings for animations and video. Before submission: image checks no longer send cookies, follow redirects or reach local-network addresses from public pages; CSS backgrounds are checked with the page's own request | Draft |
 
 ## Review Notes
